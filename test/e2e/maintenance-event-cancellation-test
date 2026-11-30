@@ -79,6 +79,7 @@ aemm_helm_args=(
   --set 'tolerations[0].operator=Exists'
   --set arguments='{events}'
   --wait
+  --timeout 2m
 )
 [[ ${#common_helm_args[@]} -gt 0 ]] &&
     aemm_helm_args+=("${common_helm_args[@]}")
@@ -154,6 +155,7 @@ aemm_helm_args=(
   --set 'tolerations[0].operator=Exists'
   --set arguments='{events}'
   --wait
+  --timeout 2m
 )
 [[ ${#common_helm_args[@]} -gt 0 ]] &&
     aemm_helm_args+=("${common_helm_args[@]}")

@@ -19,6 +19,7 @@ OVERRIDE_PATH=0
 K8S_VERSION="1.35"
 AEMM_URL="amazon-ec2-metadata-mock-service.default.svc.cluster.local"
 AEMM_VERSION="1.12.0"
+AEMM_IMG="public.ecr.aws/aws-ec2/amazon-ec2-metadata-mock:v$AEMM_VERSION"
 AEMM_DL_URL="https://github.com/aws/amazon-ec2-metadata-mock/releases/download/v$AEMM_VERSION/amazon-ec2-metadata-mock-$AEMM_VERSION.tgz"
 WEBHOOK_URL=${WEBHOOK_URL:="http://webhook-test-proxy.default.svc.cluster.local"}
 
@@ -70,6 +71,9 @@ function exit_and_fail {
     local pod_id
     pod_id=$(get_nth_worker_pod || :)
     kubectl logs "$pod_id" --namespace kube-system || :
+    kubectl get pods --all-namespaces -o wide || :
+    kubectl describe pods --all-namespaces || :
+    kubectl get events --all-namespaces --sort-by=.lastTimestamp || :
     END=$(date +%s)
     echo "⏰ Took $((END - START))sec"
     echo "❌ NTH Integration Test FAILED $CLUSTER_NAME! ❌"
@@ -221,10 +225,15 @@ echo "$WEBHOOK_DOCKER_IMG" > "$TMP_DIR/webhook-test-proxy-docker-img"
 WEBHOOK_DOCKER_REPO=$(echo "$WEBHOOK_DOCKER_IMG" | cut -d':' -f1)
 WEBHOOK_DOCKER_TAG=$(echo "$WEBHOOK_DOCKER_IMG" | cut -d':' -f2)
 
-echo "🥑 Loading both images into the cluster"
+echo "🥑 Pulling the amazon-ec2-metadata-mock docker image"
+retry 5 docker pull "$AEMM_IMG"
+echo "👍 Pulled the amazon-ec2-metadata-mock docker image"
+
+echo "🥑 Loading all images into the cluster"
 kind load docker-image --name "$CLUSTER_NAME" "$NODE_TERMINATION_HANDLER_DOCKER_IMG"
 kind load docker-image --name "$CLUSTER_NAME" "$WEBHOOK_DOCKER_IMG"
-echo "👍 Loaded both images into the cluster"
+kind load docker-image --name "$CLUSTER_NAME" "$AEMM_IMG"
+echo "👍 Loaded all images into the cluster"
 
 export KUBECONFIG="$TMP_DIR/kubeconfig"
 
