@@ -34,6 +34,7 @@ aemm_helm_args=(
   --set aemm.IMDSv2="true"
   --set servicePort="$IMDS_PORT"
   --wait
+  --timeout 2m
 )
 [[ ${#common_helm_args[@]} -gt 0 ]] &&
     aemm_helm_args+=("${common_helm_args[@]}")

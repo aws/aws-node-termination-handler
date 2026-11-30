@@ -203,6 +203,9 @@ echo "✅ Port-forwarded pod $POD_NAME"
 
 sleep 10
 
+gauge="nth_tagged_instances"
+gauge_query=''$gauge'{otel_scope_name="aws.node.termination.handler",otel_scope_version=""}'
+
 for i in $(seq 1 $TAINT_CHECK_CYCLES); do
     METRICS_RESPONSE=$(curl -L localhost:7000/metrics)
     echo "✅ Fetched /metrics."
@@ -217,7 +220,12 @@ for i in $(seq 1 $TAINT_CHECK_CYCLES); do
         fi
     done
     if [ -z $failed ]; then
-        break
+        gauge_value=$(echo "$METRICS_RESPONSE" | grep -E "${gauge_query}[[:space:]]+[0-9]+" | awk '{print $NF}')
+        if (("${gauge_value:-0}" >= 2)); then
+            break
+        fi
+        echo "⚠  Gauge $gauge is ${gauge_value:-unset}, expected at least 2"
+        failed=$gauge
     fi
     echo "Metrics Loop $i/$TAINT_CHECK_CYCLES, sleeping for $TAINT_CHECK_SLEEP seconds"
     sleep $TAINT_CHECK_SLEEP
@@ -239,11 +247,4 @@ for action in cordon-and-drain post-drain; do
     echo "✅ Fetched counter:$counter_value for metric with action:$action"
 done
 
-gauge="nth_tagged_instances"
-query=''$gauge'{otel_scope_name="aws.node.termination.handler",otel_scope_version=""}'
-counter_value=$(echo "$METRICS_RESPONSE" | grep -E "${query}[[:space:]]+[0-9]+" | awk '{print $NF}')
-if (($counter_value < 2)); then
-    echo "❌ Failed gauge count for metric:$gauge"
-    exit 5
-fi
-echo "✅ Fetched gauge:$counter_value for metric:$gauge"
+echo "✅ Fetched gauge:$gauge_value for metric:$gauge"
