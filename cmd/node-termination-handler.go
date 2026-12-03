@@ -295,7 +295,7 @@ InterruptionLoop:
 					logging.VersionedMsgs.ProcessingInterruptionEvent(event)
 					event.InProgress = true
 					wg.Add(1)
-					recorder.Emit(event.NodeName, observability.Normal, observability.GetReasonForKind(event.Kind, event.Monitor), event.Description)
+					recorder.Emit(event.NodeName, observability.Normal, observability.GetReasonForKind(event.Kind, event.Monitor), "%s", event.Description)
 					go processInterruptionEvent(interruptionEventStore, event, []interruptionEventHandler{asgLaunchHandler, drainCordonHander}, &wg)
 				default:
 					log.Warn().Msg("all workers busy, waiting")
