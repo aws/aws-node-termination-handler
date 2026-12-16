@@ -194,16 +194,26 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey }}
+          {{- if or (and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey) .Values.extraVolumeMounts }}
           volumeMounts:
+            {{- if and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey }}
             - name: webhook-template
               mountPath: /config/
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+              {{- toYaml . | nindent 12 }}
+            {{- end }}
           {{- end }}
-      {{- if and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey }}
+      {{- if or (and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey) .Values.extraVolumes }}
       volumes:
+        {{- if and .Values.webhookTemplateConfigMapName .Values.webhookTemplateConfigMapKey }}
         - name: webhook-template
           configMap:
             name: {{ .Values.webhookTemplateConfigMapName }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+          {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       nodeSelector:
         kubernetes.io/os: linux
