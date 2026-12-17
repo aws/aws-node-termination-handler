@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-node-termination-handler/pkg/ec2metadata"
 	"github.com/aws/aws-node-termination-handler/pkg/monitor"
@@ -60,6 +61,38 @@ func TestMonitor_Success(t *testing.T) {
 	asgLifecycleMonitor := asglifecycle.NewASGLifecycleMonitor(imds, drainChan, cancelChan, nodeName)
 	err := asgLifecycleMonitor.Monitor()
 	h.Ok(t, err)
+}
+
+func TestMonitor_TerminatedEventIDStableAcrossPolls(t *testing.T) {
+	requestPath := ec2metadata.ASGTargetLifecycleStatePath
+	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+		if imdsV2TokenPath == req.URL.String() {
+			rw.WriteHeader(403)
+			return
+		}
+		h.Equals(t, req.URL.String(), requestPath)
+		_, err := rw.Write([]byte("Terminated"))
+		h.Ok(t, err)
+	}))
+	defer server.Close()
+
+	drainChan := make(chan monitor.InterruptionEvent, 3)
+	cancelChan := make(chan monitor.InterruptionEvent)
+	imds := ec2metadata.New(server.URL, 1)
+
+	asgLifecycleMonitor := asglifecycle.NewASGLifecycleMonitor(imds, drainChan, cancelChan, nodeName)
+	h.Ok(t, asgLifecycleMonitor.Monitor())
+	time.Sleep(10 * time.Millisecond)
+	h.Ok(t, asgLifecycleMonitor.Monitor())
+
+	otherNodeMonitor := asglifecycle.NewASGLifecycleMonitor(imds, drainChan, cancelChan, "other-node")
+	h.Ok(t, otherNodeMonitor.Monitor())
+
+	first, second, otherNode := <-drainChan, <-drainChan, <-drainChan
+	h.Equals(t, first.EventID, second.EventID)
+	h.Assert(t, first.EventID != otherNode.EventID, "EventID should differ for a different node")
+	h.Equals(t, nodeName, first.NodeName)
+	h.Equals(t, "other-node", otherNode.NodeName)
 }
 
 func TestMonitor_MetadataParseFailure(t *testing.T) {
