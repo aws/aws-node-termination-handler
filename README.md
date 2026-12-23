@@ -168,7 +168,7 @@ helm upgrade --install aws-node-termination-handler \
 
 |                                      NTH Release                                      | K8s v1.37 | K8s v1.36 | K8s v1.35 | K8s v1.34 | K8s v1.33 | K8s v1.32 | K8s v1.31 | K8s v1.30 | K8s v1.29 | K8s v1.28 | K8s v1.27 | K8s v1.26 | K8s v1.25 |
 | :-----------------------------------------------------------------------------------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: |
-|  [v1.25.8](https://github.com/aws/aws-node-termination-handler/releases/tag/v1.25.8)  |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ❌    |     ❌    |     ❌    |     ❌    |
+|  [v1.25.8](https://github.com/aws/aws-node-termination-handler/releases/tag/v1.25.8)  |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ✅    |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |
 |  [v1.25.7](https://github.com/aws/aws-node-termination-handler/releases/tag/v1.25.7)  |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |     ✅    |     ✅    |     ✅    |     ✅    |     ❌    |     ❌    |     ❌    |     ❌    |
 |  [v1.25.6](https://github.com/aws/aws-node-termination-handler/releases/tag/v1.25.6)  |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |     ✅    |     ✅    |     ✅    |     ✅    |     ❌    |     ❌    |     ❌    |     ❌    |
 |  [v1.25.5](https://github.com/aws/aws-node-termination-handler/releases/tag/v1.25.5)  |     ❌    |     ❌    |     ❌    |     ❌    |     ❌    |     ✅    |     ✅    |     ✅    |     ✅    |     ❌    |     ❌    |     ❌    |     ❌    |
