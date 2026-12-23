@@ -139,7 +139,7 @@ USAGE=$(cat << 'EOM'
             -n          Node Termination Handler Docker Image
             -d          use GOPROXY=direct to bypass proxy.golang.org
             -o          Override path w/ your own kubectl and kind binaries
-            -v          Kubernetes Version (Default: 1.37) [1.36 and 1.37]
+            -v          Kubernetes Version (Default: 1.37) [1.35, 1.36 and 1.37]
             -w          Webhook Docker Image
 
 EOM
