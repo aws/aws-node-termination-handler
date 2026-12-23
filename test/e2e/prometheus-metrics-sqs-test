@@ -239,11 +239,26 @@ for action in cordon-and-drain post-drain; do
     echo "✅ Fetched counter:$counter_value for metric with action:$action"
 done
 
+# nth_tagged_instances starts at 0 and is first set by NTH's 30s node-metrics ticker
+# (pkg/observability/opentelemetry.go InitNodeMetrics), so re-fetch /metrics until the
+# first tick has landed instead of asserting on a single response.
 gauge="nth_tagged_instances"
 query=''$gauge'{otel_scope_name="aws.node.termination.handler",otel_scope_version=""}'
-counter_value=$(echo "$METRICS_RESPONSE" | grep -E "${query}[[:space:]]+[0-9]+" | awk '{print $NF}')
-if (($counter_value < 2)); then
-    echo "❌ Failed gauge count for metric:$gauge"
+GAUGE_CHECK_CYCLES=12
+GAUGE_CHECK_SLEEP=5
+gauge_value=0
+for i in $(seq 1 $GAUGE_CHECK_CYCLES); do
+    METRICS_RESPONSE=$(curl -sL localhost:7000/metrics)
+    gauge_value=$(echo "$METRICS_RESPONSE" | grep -E "${query}[[:space:]]+[0-9]+" | awk '{print $NF}')
+    gauge_value=${gauge_value:-0}
+    if (($gauge_value >= 2)); then
+        break
+    fi
+    echo "Gauge Loop $i/$GAUGE_CHECK_CYCLES: $gauge=$gauge_value, sleeping for $GAUGE_CHECK_SLEEP seconds"
+    sleep $GAUGE_CHECK_SLEEP
+done
+if (($gauge_value < 2)); then
+    echo "❌ Failed gauge count for metric:$gauge (last value: $gauge_value)"
     exit 5
 fi
-echo "✅ Fetched gauge:$counter_value for metric:$gauge"
+echo "✅ Fetched gauge:$gauge_value for metric:$gauge"
