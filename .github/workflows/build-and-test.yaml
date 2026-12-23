@@ -194,7 +194,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        k8sVersion: ["1.36", "1.37"]
+        k8sVersion: ["1.35", "1.36", "1.37"]
     steps:
     - name: Set up Go 1.x
       uses: actions/setup-go@v2
