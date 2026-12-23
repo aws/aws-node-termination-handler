@@ -112,8 +112,9 @@ func TestDryRun(t *testing.T) {
 	_, err = tNode.IsLabeledWithAction(nodeName)
 	h.Ok(t, err)
 
-	err = tNode.UncordonIfRebooted(nodeName)
+	rebooted, err := tNode.UncordonIfRebooted(nodeName)
 	h.Ok(t, err)
+	h.Equals(t, false, rebooted)
 }
 
 func TestNewFailure(t *testing.T) {
@@ -391,13 +392,14 @@ func TestUncordonIfRebootedDefaultSuccess(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getDrainHelper(client))
-	err = tNode.UncordonIfRebooted(nodeName)
+	rebooted, err := tNode.UncordonIfRebooted(nodeName)
 	h.Ok(t, err)
+	h.Equals(t, false, rebooted)
 }
 
 func TestUncordonIfRebootedNodeFetchFailure(t *testing.T) {
 	tNode := getNode(t, getDrainHelper(fake.NewSimpleClientset()))
-	err := tNode.UncordonIfRebooted(nodeName)
+	_, err := tNode.UncordonIfRebooted(nodeName)
 	h.Assert(t, err != nil, "Failed to return error on UncordonIfReboted failure to find node")
 }
 
@@ -416,7 +418,7 @@ func TestUncordonIfRebootedTimeParseFailure(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getDrainHelper(client))
-	err = tNode.UncordonIfRebooted(nodeName)
+	_, err = tNode.UncordonIfRebooted(nodeName)
 	h.Assert(t, err != nil, "Failed to return error on UncordonIfReboted failure to parse time")
 }
 

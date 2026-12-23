@@ -321,9 +321,13 @@ func handleRebootUncordon(nodeName string, interruptionEventStore *interruptione
 	if err != nil {
 		return err
 	}
-	err = node.UncordonIfRebooted(nodeName)
+	rebooted, err := node.UncordonIfRebooted(nodeName)
 	if err != nil {
 		return fmt.Errorf("unable to complete node label actions: %w", err)
+	}
+	if !rebooted {
+		// NTH restarted before the node rebooted, so the drain may not be finished and the event must stay drainable
+		return nil
 	}
 	interruptionEventStore.IgnoreEvent(eventID)
 	return nil

@@ -627,52 +627,54 @@ func (n Node) IsLabeledWithAction(nodeName string) (bool, error) {
 }
 
 // UncordonIfRebooted will check for node labels to trigger an uncordon because of a system-reboot scheduled event
-func (n Node) UncordonIfRebooted(nodeName string) error {
+// It returns true only if the node has rebooted since it was labeled and was uncordoned
+func (n Node) UncordonIfRebooted(nodeName string) (bool, error) {
 	// TODO: this logic needs to be updated to dynamically look up the last reboot
 	// w/ the ec2 api if the nodeName is not local.
 	k8sNode, err := n.fetchKubernetesNode(nodeName)
 	if err != nil {
-		return fmt.Errorf("unable to fetch kubernetes node from API: %w", err)
+		return false, fmt.Errorf("unable to fetch kubernetes node from API: %w", err)
 	}
 	timeVal, ok := k8sNode.Labels[ActionLabelTimeKey]
 	if !ok {
 		log.Debug().Msgf("There was no %s label found requiring action label handling", ActionLabelTimeKey)
-		return nil
+		return false, nil
 	}
 	timeValNum, err := strconv.ParseInt(timeVal, 10, 64)
 	if err != nil {
-		return fmt.Errorf("cannot convert unix time: %w", err)
+		return false, fmt.Errorf("cannot convert unix time: %w", err)
 	}
 	secondsSinceLabel := time.Now().Unix() - timeValNum
 	switch actionVal := k8sNode.Labels[ActionLabelKey]; actionVal {
 	case UncordonAfterRebootLabelVal:
 		uptime, err := n.uptime()
 		if err != nil {
-			return err
+			return false, err
 		}
 		if secondsSinceLabel < uptime {
 			log.Debug().Msg("The system has not restarted yet.")
-			return nil
+			return false, nil
 		}
 		err = n.Uncordon(nodeName)
 		if err != nil {
-			return fmt.Errorf("unable to uncordon node: %w", err)
+			return false, fmt.Errorf("unable to uncordon node: %w", err)
 		}
 		err = n.RemoveNTHLabels(nodeName)
 		if err != nil {
-			return err
+			return false, err
 		}
 
 		err = n.RemoveNTHTaints(nodeName)
 		if err != nil {
-			return err
+			return false, err
 		}
 
 		log.Info().Msgf("Successfully completed action %s.", UncordonAfterRebootLabelVal)
+		return true, nil
 	default:
 		log.Debug().Msg("There are no label actions to handle.")
 	}
-	return nil
+	return false, nil
 }
 
 // fetchKubernetesNode will send an http request to the k8s api server and return the corev1 model node
