@@ -77,8 +77,9 @@ func (m ASGLifecycleMonitor) checkForASGTargetLifecycleStateNotice() (*monitor.I
 	interruptionTime := time.Now()
 
 	// There's no EventID returned, so we'll create it using a hash to prevent duplicates.
+	// The time of the check must not be part of it, because it changes on every poll.
 	hash := sha256.New()
-	if _, err = fmt.Fprintf(hash, "%s:%s", state, interruptionTime); err != nil {
+	if _, err = fmt.Fprintf(hash, "%s:%s", state, nodeName); err != nil {
 		return nil, fmt.Errorf("there was a problem creating an event ID from the event: %w", err)
 	}
 
