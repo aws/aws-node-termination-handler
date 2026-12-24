@@ -35,7 +35,7 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
@@ -90,7 +90,7 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
@@ -111,7 +111,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
@@ -141,7 +141,7 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
@@ -173,7 +173,7 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
@@ -205,7 +205,7 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Restore go mod cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/go-build
