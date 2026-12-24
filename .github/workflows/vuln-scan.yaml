@@ -1,0 +1,136 @@
+name: Vulnerability Scan
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 14 * * *" # daily 14:00 UTC
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to scan (default: latest release)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Gate: fails the PR if the code calls a known-vulnerable function.
+  # Make "govulncheck" a required status check on main.
+  govulncheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          go-version-file: go.mod
+          go-package: ./...
+
+  # Daily: scan the latest PUBLISHED image, the same way customers do.
+  # Keeps one open issue (label "security") in sync with the findings and
+  # closes it when a scan comes back clean.
+  scan-published-image:
+    if: >-
+      github.repository == 'aws/aws-node-termination-handler' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    env:
+      ISSUE_TITLE: "Vulnerabilities in published image"
+    steps:
+      - name: Find image tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "image=public.ecr.aws/aws-ec2/aws-node-termination-handler:$tag" >> "$GITHUB_OUTPUT"
+
+      # Trivy exits 0 whether or not it finds vulnerabilities; a non-zero exit
+      # means the scan itself failed (DB download, registry pull, rate limit).
+      - name: Trivy scan
+        id: trivy
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.tag.outputs.image }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+
+      - name: Wait before retrying scan
+        if: steps.trivy.outcome == 'failure'
+        run: sleep 90
+
+      - name: Trivy scan (retry)
+        if: steps.trivy.outcome == 'failure'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.tag.outputs.image }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy.json
+
+      - name: Report findings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          IMAGE: ${{ steps.tag.outputs.image }}
+        run: |
+          set -euo pipefail
+          if [ ! -s trivy.json ]; then
+            echo "::error::Trivy produced no report for $IMAGE; treating this as a scan error, not as findings."
+            exit 1
+          fi
+
+          count=$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)
+          rows=$(jq -r '[.Results[]?.Vulnerabilities[]? | "| \(.PkgName) | \(.VulnerabilityID) | \(.Severity) | \(.InstalledVersion) | \(.FixedVersion) |"] | unique | .[]' trivy.json)
+          fingerprint=$(printf '%s\n' "$TAG" "$rows" | sha256sum | cut -c1-16)
+          num=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=security&per_page=100" \
+            -q "[.[] | select(.pull_request == null and .title == \"$ISSUE_TITLE\")][0].number // empty")
+
+          if [ "$count" -eq 0 ]; then
+            echo "No HIGH/CRITICAL findings with a fix in $IMAGE." | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ -n "$num" ]; then
+              gh issue close "$num" -R "$GITHUB_REPOSITORY" --comment "Scan of \`$IMAGE\` is clean. Closing."
+            fi
+            exit 0
+          fi
+
+          body=$(printf '%s\n' \
+            "Scan of \`$IMAGE\` found $count HIGH/CRITICAL findings with a fix available." \
+            "" \
+            "| Package | Vulnerability | Severity | Installed | Fixed in |" \
+            "| --- | --- | --- | --- | --- |" \
+            "$rows" \
+            "" \
+            "This issue is updated when the findings change and closed when a scan is clean." \
+            "<!-- vuln-scan-fingerprint: $fingerprint -->")
+          printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -z "$num" ]; then
+            gh label create security -R "$GITHUB_REPOSITORY" --color B60205 \
+              --description "Security vulnerability" 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
+              --label security --label stalebot-ignore --body "$body"
+          else
+            old=$(gh issue view "$num" -R "$GITHUB_REPOSITORY" --json body -q .body \
+              | sed -n 's/.*vuln-scan-fingerprint: \([0-9a-f]*\).*/\1/p')
+            if [ "$old" != "$fingerprint" ]; then
+              gh issue edit "$num" -R "$GITHUB_REPOSITORY" --body "$body"
+              gh issue comment "$num" -R "$GITHUB_REPOSITORY" \
+                --body "Findings changed for \`$IMAGE\`: now $count. Issue description updated."
+            else
+              echo "Findings unchanged since the last scan; issue #$num left as is."
+            fi
+          fi
+
+          echo "::error::$count HIGH/CRITICAL findings with a fix in $IMAGE"
+          exit 1
