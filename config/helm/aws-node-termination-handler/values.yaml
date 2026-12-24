@@ -57,6 +57,12 @@ topologySpreadConstraints: []
 # Extra environment variables
 extraEnv: []
 
+# Additional volume mounts for the aws-node-termination-handler container
+extraVolumeMounts: []
+
+# Additional volumes for the pod; match names with extraVolumeMounts
+extraVolumes: []
+
 # Liveness probe settings
 probes:
   httpGet:
