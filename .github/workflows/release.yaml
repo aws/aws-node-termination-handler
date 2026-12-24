@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -47,7 +47,7 @@ jobs:
     runs-on: windows-${{matrix.version}}
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -75,7 +75,7 @@ jobs:
     needs: [releaseLinux, releaseWindows]
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 

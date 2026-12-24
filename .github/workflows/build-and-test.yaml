@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@v2
 
       - name: Set up Go 1.x
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ env.DEFAULT_GO_VERSION }}
           cache: false
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -133,7 +133,7 @@ jobs:
     runs-on: windows-${{matrix.version}}
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -165,7 +165,7 @@ jobs:
     runs-on: windows-${{matrix.version}}
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
@@ -197,7 +197,7 @@ jobs:
         k8sVersion: ["1.35", "1.36", "1.37"]
     steps:
     - name: Set up Go 1.x
-      uses: actions/setup-go@v2
+      uses: actions/setup-go@v7
       with:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
