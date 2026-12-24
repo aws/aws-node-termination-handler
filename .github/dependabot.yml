@@ -11,3 +11,10 @@ updates:
       day: "tuesday"
       time: "09:00"
       timezone: "America/Chicago"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "America/Chicago"
