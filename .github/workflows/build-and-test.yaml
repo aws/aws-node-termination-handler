@@ -32,7 +32,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Restore go mod cache
       uses: actions/cache@v4
@@ -62,7 +62,7 @@ jobs:
     name: Lint Eastwood
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
       - name: Set up Go 1.x
         uses: actions/setup-go@v4
@@ -87,7 +87,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Restore go mod cache
       uses: actions/cache@v4
@@ -120,7 +120,7 @@ jobs:
         key: gocache
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Build Linux Docker Images
       run: make build-docker-images
@@ -138,7 +138,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Restore go mod cache
       uses: actions/cache@v4
@@ -170,7 +170,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Restore go mod cache
       uses: actions/cache@v4
@@ -202,7 +202,7 @@ jobs:
         go-version: ${{ env.DEFAULT_GO_VERSION }}
 
     - name: Check out code into the Go module directory
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     - name: Restore go mod cache
       uses: actions/cache@v4
