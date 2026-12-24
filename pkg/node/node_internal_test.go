@@ -80,7 +80,7 @@ func TestUncordonIfRebootedFileReadError(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getTestDrainHelper(client), getUptimeFromFile("does-not-exist"))
-	err = tNode.UncordonIfRebooted(nodeName)
+	_, err = tNode.UncordonIfRebooted(nodeName)
 	h.Assert(t, err != nil, "Failed to return error on UncordonIfRebooted failure to read file")
 }
 
@@ -103,9 +103,10 @@ func TestUncordonIfRebootedSystemNotRestarted(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getTestDrainHelper(client), getUptimeFromFile(testFile))
-	err = tNode.UncordonIfRebooted(nodeName)
+	rebooted, err := tNode.UncordonIfRebooted(nodeName)
 	_ = os.Remove(testFile)
 	h.Ok(t, err)
+	h.Equals(t, false, rebooted)
 }
 
 func TestUncordonIfRebootedFailureToRemoveLabel(t *testing.T) {
@@ -127,7 +128,7 @@ func TestUncordonIfRebootedFailureToRemoveLabel(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getTestDrainHelper(client), getUptimeFromFile(testFile))
-	err = tNode.UncordonIfRebooted(nodeName)
+	_, err = tNode.UncordonIfRebooted(nodeName)
 	_ = os.Remove(testFile)
 	h.Assert(t, err != nil, "Failed to return error on UncordonIfReboted failure remove NTH Label")
 }
@@ -152,9 +153,10 @@ func TestUncordonIfRebootedFailureSuccess(t *testing.T) {
 		metav1.CreateOptions{})
 	h.Ok(t, err)
 	tNode := getNode(t, getTestDrainHelper(client), getUptimeFromFile(testFile))
-	err = tNode.UncordonIfRebooted(nodeName)
+	rebooted, err := tNode.UncordonIfRebooted(nodeName)
 	_ = os.Remove(testFile)
 	h.Ok(t, err)
+	h.Equals(t, true, rebooted)
 }
 
 func TestGetUptimeFuncDefault(t *testing.T) {
