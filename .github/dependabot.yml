@@ -11,6 +11,10 @@ updates:
       day: "tuesday"
       time: "09:00"
       timezone: "America/Chicago"
+    groups:
+      go-dependencies:
+        patterns:
+          - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -18,3 +22,7 @@ updates:
       day: "tuesday"
       time: "09:00"
       timezone: "America/Chicago"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
