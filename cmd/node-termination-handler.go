@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"sync"
 	"syscall"
@@ -61,6 +62,9 @@ const (
 	timeFormat              = "2006/01/02 15:04:05"
 	duplicateErrThreshold   = 3
 )
+
+// sqsHostRegion captures the region from the AWS host of an SQS queue URL, e.g. https://sqs.us-east-1.amazonaws.com/0123456789/my-term-queue
+var sqsHostRegion = regexp.MustCompile(`^https?://(?:[a-z0-9.-]+\.)?sqs(?:-fips)?\.([a-z]{2}(?:-[a-z]+)+-[0-9]+)\.(?:vpce\.)?(?:amazonaws\.com(?:\.cn)?|api\.aws|api\.amazonwebservices\.com\.cn)(?::[0-9]+)?(?:/|$)`)
 
 type interruptionEventHandler interface {
 	HandleEvent(*monitor.InterruptionEvent) error
@@ -388,6 +392,10 @@ func processInterruptionEvent(interruptionEventStore *interruptioneventstore.Sto
 }
 
 func getRegionFromQueueURL(queueURL string) string {
+	// The SDK does not know regions that launched after its release, so prefer the region in the host
+	if match := sqsHostRegion.FindStringSubmatch(queueURL); match != nil {
+		return match[1]
+	}
 	for _, partition := range endpoints.DefaultPartitions() {
 		for regionID := range partition.Regions() {
 			if strings.Contains(queueURL, regionID) {
