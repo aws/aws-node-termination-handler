@@ -1,0 +1,10 @@
+version: "2"
+
+linters:
+  exclusions:
+    rules:
+      # aws-sdk-go v1 marks itself deprecated from v1.55.8. NTH stays on v1 for
+      # now, so ignore only that deprecation; SA1019 still applies elsewhere.
+      - linters:
+          - staticcheck
+        text: "SA1019: github.com/aws/aws-sdk-go"
