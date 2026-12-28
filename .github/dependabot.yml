@@ -1,20 +1,28 @@
 version: 2
-updates:
-  - package-ecosystem: "gomod"
-    allow:
-      - dependency-name: "github.com/aws/aws-sdk-go"
-      - dependency-name: "k8s.io/*"
-        dependency-type: "direct"
-    directory: "/" 
+
+# One weekly PR for everything that ships in the NTH image: Go modules plus
+# the builder and base images. They move together so a Go version bump in
+# go.mod lands with the matching golang: builder image.
+multi-ecosystem-groups:
+  image:
     schedule:
       interval: "weekly"
       day: "tuesday"
       time: "09:00"
       timezone: "America/Chicago"
-    groups:
-      go-dependencies:
-        patterns:
-          - "*"
+
+updates:
+  - package-ecosystem: "gomod"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "image"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "image"
+
+  # CI-only; nothing here ships in the image.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
