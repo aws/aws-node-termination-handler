@@ -18,6 +18,7 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -26,8 +27,11 @@ import (
 	h "github.com/aws/aws-node-termination-handler/pkg/test"
 	"github.com/aws/aws-node-termination-handler/pkg/uptime"
 	v1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 	"k8s.io/kubectl/pkg/drain"
 )
 
@@ -165,4 +169,60 @@ func TestGetUptimeFuncDefault(t *testing.T) {
 func TestGetUptimeFuncWithFile(t *testing.T) {
 	uptimeFunc := getUptimeFunc(testFile)
 	h.Assert(t, uptimeFunc != nil, "Failed to return a function.")
+}
+
+func TestCordonAndDrainWaitsBetweenEvictionRetries(t *testing.T) {
+	const podName = "cool-app-pod"
+	const refusedEvictions = 3
+
+	synctest.Test(t, func(t *testing.T) {
+		client := fake.NewSimpleClientset(
+			&v1.Node{ObjectMeta: metav1.ObjectMeta{Name: nodeName}},
+			&v1.Pod{
+				ObjectMeta: metav1.ObjectMeta{Name: podName, Namespace: metav1.NamespaceDefault},
+				Spec:       v1.PodSpec{NodeName: nodeName},
+			},
+		)
+		// Without these the drain helper deletes the pods instead of evicting them
+		client.Resources = []*metav1.APIResourceList{
+			{GroupVersion: "policy/v1"},
+			{
+				GroupVersion: "v1",
+				APIResources: []metav1.APIResource{{Name: "pods/eviction", Kind: "Eviction", Group: "policy", Version: "v1"}},
+			},
+		}
+
+		// Refuse the first evictions, as the API server does when they would violate a PodDisruptionBudget
+		var attempts []time.Time
+		client.PrependReactor("create", "pods", func(action k8stesting.Action) (bool, runtime.Object, error) {
+			if action.GetSubresource() != "eviction" {
+				return false, nil, nil
+			}
+			attempts = append(attempts, time.Now())
+			if len(attempts) <= refusedEvictions {
+				return true, nil, errors.NewTooManyRequests("Cannot evict pod as it would violate the pod's disruption budget.", 0)
+			}
+			return true, nil, client.Tracker().Delete(v1.SchemeGroupVersion.WithResource("pods"), metav1.NamespaceDefault, podName)
+		})
+
+		nthConfig := config.Config{
+			NodeName:                   nodeName,
+			IgnoreDaemonSets:           true,
+			DeleteLocalData:            true,
+			PodTerminationGracePeriod:  -1,
+			NodeTerminationGracePeriod: 120,
+		}
+		drainHelper, err := getDrainHelper(nthConfig, nil)
+		h.Ok(t, err)
+		drainHelper.Client = client
+		tNode, err := NewWithValues(nthConfig, drainHelper, uptime.Uptime)
+		h.Ok(t, err)
+
+		h.Ok(t, tNode.CordonAndDrain(nodeName, "cordonReason", nil))
+
+		h.Equals(t, refusedEvictions+1, len(attempts))
+		for i := 1; i < len(attempts); i++ {
+			h.Equals(t, 5*time.Second, attempts[i].Sub(attempts[i-1]))
+		}
+	})
 }
