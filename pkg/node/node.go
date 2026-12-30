@@ -784,6 +784,10 @@ func getDrainHelper(nthConfig config.Config, clientset *kubernetes.Clientset) (*
 		Timeout:             time.Duration(nthConfig.NodeTerminationGracePeriod) * time.Second,
 		Out:                 &StdWriter{&ZerologWriter{logger: log.Logger}},
 		ErrOut:              &ErrWriter{&ZerologWriter{logger: log.Logger}},
+
+		// The drain package has no default for this: without it, evictions
+		// refused by a PodDisruptionBudget are retried with no delay
+		EvictErrorRetryDelay: 5 * time.Second,
 	}
 
 	if nthConfig.DryRun {
