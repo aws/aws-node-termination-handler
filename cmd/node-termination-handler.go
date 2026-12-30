@@ -16,9 +16,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -63,8 +65,16 @@ const (
 	duplicateErrThreshold   = 3
 )
 
-// sqsHostRegion captures the region from the AWS host of an SQS queue URL, e.g. https://sqs.us-east-1.amazonaws.com/0123456789/my-term-queue
-var sqsHostRegion = regexp.MustCompile(`^https?://(?:[a-z0-9.-]+\.)?sqs(?:-fips)?\.([a-z]{2}(?:-[a-z]+)+-[0-9]+)\.(?:vpce\.)?(?:amazonaws\.com(?:\.cn)?|api\.aws|api\.amazonwebservices\.com\.cn)(?::[0-9]+)?(?:/|$)`)
+// sqsDomains are the AWS domains that follow the region in the host of an SQS queue URL, e.g. sqs.us-east-1.amazonaws.com
+var sqsDomains = []string{
+	"amazonaws.com",
+	"amazonaws.com.cn",
+	"api.aws",
+	"api.amazonwebservices.com.cn",
+}
+
+// regionFormat matches the form of an AWS region, e.g. us-gov-west-1
+var regionFormat = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]+$`)
 
 type interruptionEventHandler interface {
 	HandleEvent(*monitor.InterruptionEvent) error
@@ -157,7 +167,6 @@ func main() {
 		nthConfig.AWSRegion = nodeMetadata.Region
 	} else if nthConfig.AWSRegion == "" && nthConfig.QueueURL != "" {
 		nthConfig.AWSRegion = getRegionFromQueueURL(nthConfig.QueueURL)
-		log.Debug().Str("Retrieved AWS region from queue-url: \"%s\"", nthConfig.AWSRegion)
 	}
 	if nthConfig.AWSRegion == "" && nthConfig.EnableSQSTerminationDraining {
 		nthConfig.Print()
@@ -393,14 +402,33 @@ func processInterruptionEvent(interruptionEventStore *interruptioneventstore.Sto
 
 func getRegionFromQueueURL(queueURL string) string {
 	// The SDK does not know regions that launched after its release, so prefer the region in the host
-	if match := sqsHostRegion.FindStringSubmatch(queueURL); match != nil {
-		return match[1]
+	if region := getRegionFromSQSHost(queueURL); region != "" {
+		log.Debug().Str("region", region).Msg("Found the AWS region in the host of the queue URL")
+		return region
 	}
 	for _, partition := range endpoints.DefaultPartitions() {
 		for regionID := range partition.Regions() {
 			if strings.Contains(queueURL, regionID) {
+				log.Debug().Str("region", regionID).Msg("Found the AWS region by searching the queue URL for the regions of the SDK")
 				return regionID
 			}
+		}
+	}
+	return ""
+}
+
+// getRegionFromSQSHost returns the region label between sqs or sqs-fips and one of the sqsDomains, or "" for another form of host or a URL with a user name
+func getRegionFromSQSHost(queueURL string) string {
+	u, err := url.Parse(queueURL)
+	if err != nil || u.User != nil {
+		return ""
+	}
+	labels := strings.Split(strings.ToLower(u.Hostname()), ".")
+	for i := 0; i+2 < len(labels); i++ {
+		service, region := labels[i], labels[i+1]
+		domain := strings.TrimPrefix(strings.Join(labels[i+2:], "."), "vpce.") // VPC endpoints have vpce before the domain
+		if (service == "sqs" || service == "sqs-fips") && regionFormat.MatchString(region) && slices.Contains(sqsDomains, domain) {
+			return region
 		}
 	}
 	return ""

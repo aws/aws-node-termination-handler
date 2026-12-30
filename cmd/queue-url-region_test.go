@@ -36,6 +36,15 @@ func TestGetRegionFromQueueURL(t *testing.T) {
 		"host that starts like amazonaws.com": {"http://sqs.dev.amazonaws.com.localhost:4566/queue/eu-west-1/000000000000/my-term-queue", "eu-west-1"},
 		"host that starts like api.aws":       {"http://sqs.dev.api.aws.test:9324/queue/eu-west-1/000000000000/my-term-queue", "eu-west-1"},
 		"AWS domain without a region":         {"http://sqs.dev.amazonaws.com:4566/queue/eu-west-1/000000000000/my-term-queue", "eu-west-1"},
+		"FIPS endpoint":                       {"https://sqs-fips.ca-west-1.amazonaws.com/0123456789/nth-us-east-1", "ca-west-1"},
+		"explicit port":                       {"https://sqs.ap-southeast-6.amazonaws.com:443/0123456789/my-term-queue", "ap-southeast-6"},
+		"uppercase host":                      {"https://SQS.AP-SOUTHEAST-6.AMAZONAWS.COM/0123456789/my-term-queue", "ap-southeast-6"},
+		"query string":                        {"https://sqs.ap-southeast-6.amazonaws.com/0123456789/my-term-queue?name=nth-us-east-1", "ap-southeast-6"},
+		"user name, known region":             {"https://user@sqs.us-east-1.amazonaws.com/0123456789/my-term-queue", "us-east-1"},
+		"user name, new region":               {"https://user@sqs.ap-southeast-6.amazonaws.com/0123456789/my-term-queue", ""},
+		"trailing dot, known region":          {"https://sqs.us-east-1.amazonaws.com./0123456789/my-term-queue", "us-east-1"},
+		"trailing dot, new region":            {"https://sqs.ap-southeast-6.amazonaws.com./0123456789/my-term-queue", ""},
+		"isolated region known to the SDK":    {"https://sqs.us-iso-east-1.c2s.ic.gov/0123456789/my-term-queue", "us-iso-east-1"},
 		"no region":                           {"http://localstack.default:4566/000000000000/my-term-queue", ""},
 	}
 
