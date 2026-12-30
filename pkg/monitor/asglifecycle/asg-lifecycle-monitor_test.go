@@ -25,12 +25,11 @@ import (
 )
 
 const (
-	expFormattedTime = "2020-10-26 15:15:15 +0000 UTC"
-	imdsV2TokenPath  = "/latest/api/token"
-	nodeName         = "test-node"
+	imdsV2TokenPath = "/latest/api/token"
+	nodeName        = "test-node"
 )
 
-var asgTargetLifecycleStateResponse = []byte("InService")
+var asgTargetLifecycleStateResponse = []byte("Terminated")
 
 func TestMonitor_Success(t *testing.T) {
 	requestPath := ec2metadata.ASGTargetLifecycleStatePath
@@ -46,20 +45,21 @@ func TestMonitor_Success(t *testing.T) {
 	}))
 	defer server.Close()
 
-	drainChan := make(chan monitor.InterruptionEvent)
+	drainChan := make(chan monitor.InterruptionEvent, 2)
 	cancelChan := make(chan monitor.InterruptionEvent)
 	imds := ec2metadata.New(server.URL, 1)
 
-	go func() {
-		result := <-drainChan
-		h.Equals(t, monitor.ASGLifecycleKind, result.Kind)
-		h.Equals(t, asglifecycle.ASGLifecycleMonitorKind, result.Monitor)
-		h.Equals(t, expFormattedTime, result.StartTime.String())
-	}()
-
 	asgLifecycleMonitor := asglifecycle.NewASGLifecycleMonitor(imds, drainChan, cancelChan, nodeName)
-	err := asgLifecycleMonitor.Monitor()
-	h.Ok(t, err)
+	h.Ok(t, asgLifecycleMonitor.Monitor())
+	h.Ok(t, asgLifecycleMonitor.Monitor())
+	h.Equals(t, 2, len(drainChan))
+
+	first, second := <-drainChan, <-drainChan
+	h.Equals(t, monitor.ASGLifecycleKind, first.Kind)
+	h.Equals(t, asglifecycle.ASGLifecycleMonitorKind, first.Monitor)
+	h.Equals(t, nodeName, first.NodeName)
+	// The event store drops an event whose ID it already has, so the ID must not change between polls.
+	h.Equals(t, first.EventID, second.EventID)
 }
 
 func TestMonitor_MetadataParseFailure(t *testing.T) {
