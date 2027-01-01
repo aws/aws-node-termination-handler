@@ -222,8 +222,8 @@ func SetReasonForKindVersion(version int) error {
 func parseExtraAnnotations(annotations map[string]string, extraAnnotationsStr string) (map[string]string, error) {
 	parts := strings.Split(extraAnnotationsStr, ",")
 	for _, part := range parts {
-		keyValue := strings.Split(part, "=")
-		if len(keyValue) != 2 {
+		keyValue := strings.SplitN(part, "=", 2)
+		if len(keyValue) != 2 || keyValue[0] == "" {
 			return nil, fmt.Errorf("error parsing annotations")
 		}
 		annotations[keyValue[0]] = keyValue[1]
