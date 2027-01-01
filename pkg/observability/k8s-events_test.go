@@ -20,7 +20,7 @@ import (
 )
 
 func TestParseExtraAnnotations(t *testing.T) {
-	got, err := parseExtraAnnotations("key=env=prod,empty=,plain=value")
+	got, err := parseExtraAnnotations(map[string]string{}, "key=env=prod,empty=,plain=value")
 	if err != nil {
 		t.Fatalf("parseExtraAnnotations() error = %v", err)
 	}
@@ -32,7 +32,7 @@ func TestParseExtraAnnotations(t *testing.T) {
 
 func TestParseExtraAnnotationsInvalid(t *testing.T) {
 	for _, input := range []string{"=value", "key", "key=value,=other"} {
-		if _, err := parseExtraAnnotations(input); err == nil {
+		if _, err := parseExtraAnnotations(map[string]string{}, input); err == nil {
 			t.Errorf("parseExtraAnnotations(%q) expected an error", input)
 		}
 	}
